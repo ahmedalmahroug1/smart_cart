@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شاشة العربة الذكية + AI</title>
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #video-bg {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            min-width: 100%;
+            min-height: 100%;
+            z-index: -1;
+            object-fit: cover;
+        }
+
+        .glass-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: all 0.5s ease;
+            max-width: 80%;
+        }
+
+        /* شاشة الترحيب */
+        #welcome-screen {
+            padding: 40px 80px;
+            cursor: pointer;
+            display: block;
+        }
+
+        #auto-text {
+            transition: opacity 0.8s ease-in-out;
+            opacity: 1;
+        }
+
+        #auto-text h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        #auto-text p {
+            font-size: 1.2rem;
+            opacity: 0.7;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.4;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.4;
+            }
+        }
+
+        /* شاشة القائمة */
+        #menu-screen {
+            display: none;
+            padding: 40px;
+            flex-direction: column;
+            gap: 20px;
+            width: 400px;
+        }
+
+        .action-btn {
+            background: rgba(0, 0, 0, 0.4);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            width: 100%;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: black;
+        }
+
+        /* شاشة المرشد الذكي */
+        #guide-screen {
+            display: none;
+            padding: 30px;
+            width: 700px;
+            max-height: 80vh;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #user-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            padding: 15px;
+            font-size: 1.2rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #guide-response {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+            text-align: right;
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            opacity: 0.5;
+            animation: pulse 1s infinite;
+        }
+
+        /* ابحث عن هذا الجزء داخل وسم <style> وقم بتغييره */
+        #guide-response {
+            background: transparent;
+            /* إزالة الخلفية الرمادية */
+            border: none;
+            font-size: 1.4rem;
+            color: #FFD700;
+            /* لون ذهبي جميل للنصوص البسيطة */
+            text-align: center;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            /* لجعل النص واضحاً فوق الفيديو */
+        }
+    </style>
+</head>
+
+<body>
+
+    <video autoplay muted loop playsinline id="video-bg">
+        <source src="{{ url_for('static', filename='abcv.mp4') }}" type="video/mp4">
+    </video>
+
+    <div class="glass-container" id="welcome-screen" onclick="showScreen('menu-screen')">
+        <div id="auto-text">
+            <h1>مرحباً بكم في العربة الذكية</h1>
+            <h2>سعر التذكرة: 10$</h2>
+            <p> اضغط على الشاشة للبدء</p>
+        </div>
+    </div>
+
+    <div class="glass-container" id="menu-screen">
+        <h2>الرجاء اختيار الوجهة</h2>
+        <button class="action-btn" onclick="showScreen('guide-screen')"> اسأل المرشد الذكي</button>
+        <button class="action-btn"> جولة في قرطاج</button>
+        <button class="action-btn" style="font-size: 1rem; margin-top: 10px; opacity: 0.7;"
+            onclick="showScreen('welcome-screen')">العودة</button>
+    </div>
+
+    <div class="glass-container" id="guide-screen">
+        <h2>اسأل المرشد خبير الآثار</h2>
+        <div id="guide-response">مرحباً بك! اكتب سؤالك أدناه عن الآثار وسأجيبك فوراً...</div>
+        <input type="text" id="user-input" onkeydown="handleKeyPress(event)">
+        <div style="display: flex; gap: 10px;">
+            <button class="action-btn" style="font-size: 1.1rem; padding: 10px;" onclick="askGPT()">إرسال
+                السؤال</button>
+            <button class="action-btn" style="font-size: 1.1rem; padding: 10px; opacity: 0.7;"
+                onclick="showScreen('menu-screen')">العودة</button>
+        </div>
+    </div>
+
+    <script>
+        const textElement = document.getElementById('auto-text');
+        const inputField = document.getElementById('user-input');
+        const responseField = document.getElementById('guide-response');
+        let languageTimer;
+
+        // 1. تبديل اللغات في شاشة الترحيب
+        function startLanguageToggle() {
+            let isArabic = true;
+            languageTimer = setInterval(() => {
+                textElement.style.opacity = 0;
+                setTimeout(() => {
+                    if (isArabic) {
+                        textElement.innerHTML = `<h1>Welcome to the Smart Cart</h1><h2>Ticket Price: $10</h2><p> Tap the screen to start</p>`;
+                        isArabic = false; document.documentElement.dir = "ltr";
+                    } else {
+                        textElement.innerHTML = `<h1>مرحباً بكم في العربة الذكية</h1><h2>سعر التذكرة: 10 دولار</h2><p> اضغط على الشاشة للبدء</p>`;
+                        isArabic = true; document.documentElement.dir = "rtl";
+                    }
+                    textElement.style.opacity = 1;
+                }, 800);
+            }, 4000);
+        }
+        startLanguageToggle();
+
+        // 2. التنقل بين الشاشات
+        function showScreen(screenId) {
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('guide-screen').style.display = 'none';
+
+            const activeScreen = document.getElementById(screenId);
+            if (screenId === 'menu-screen' || screenId === 'guide-screen') {
+                activeScreen.style.display = 'flex';
+                clearInterval(languageTimer);
+            } else {
+                activeScreen.style.display = 'block';
+                startLanguageToggle();
+            }
+        }
+
+        // 3. النطق الصوتي للمتصفح (بديل محلي إذا لزم الأمر - لم يعد مستخدماً في حال استخدام gTTS)
+        function speakText(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ar-SA';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // دالة التعامل مع ضغط المفاتيح
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                askGPT();
+            }
+        }
+
+        // 4. إرسال السؤال ومعالجة الرد
+        function askGPT() {
+            const query = document.getElementById('user-input').value;
+            const responseField = document.getElementById('guide-response');
+
+            if (!query) return;
+
+            responseField.innerHTML = "جاري الاتصال بالمرشد... ";
+
+            fetch('/api/ask_guide', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 'query': query })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    // تشغيل الصوت فوراً
+                    if (data.audio_url) {
+                        const audio = new Audio(data.audio_url);
+                        audio.play();
+                    }
+
+                    // إظهار الرد النصي
+                    responseField.innerHTML = data.response;
+                    document.getElementById('user-input').value = "";
+                })
+                .catch(error => {
+                    console.error("Error:", error);
+                    responseField.innerHTML = "خطأ في الاتصال بالنظام.";
+                });
+        }
+    </script>
+</body>
+
+</html>
